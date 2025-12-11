@@ -1,9 +1,7 @@
-use crate::util::parse_num::parse_usize;
-use itertools::{iterate, Itertools};
+use crate::util::parse_num::{parse_u16, parse_usize};
+use itertools::Itertools;
 use regex::Regex;
 use std::collections::VecDeque;
-use std::iter::{empty, once};
-use std::ops;
 
 #[derive(Debug)]
 struct Configuration {
@@ -14,7 +12,7 @@ struct Configuration {
 #[derive(Debug)]
 struct Light {
     state: bool,
-    joltage: usize
+    joltage: u16
 }
 
 #[allow(dead_code)]
@@ -23,7 +21,7 @@ pub fn get_minimum_presses_lights(lines: &[String]) -> usize {
 }
 
 #[allow(dead_code)]
-pub fn get_minimum_presses_joltage(lines: &[String]) -> usize {
+pub fn get_minimum_presses_joltage(lines: &[String]) -> u16 {
     get_configurations(lines).iter().map(get_min_presses_joltage).sum()
 }
 
@@ -61,7 +59,7 @@ fn get_min_presses_lights(config: &Configuration) -> usize {
     panic!("No solution found")
 }
 
-fn get_min_presses_joltage(config: &Configuration) -> usize {
+fn get_min_presses_joltage(config: &Configuration) -> u16 {
     let expected = config.lights.iter()
         .map(|light| light.joltage)
         .collect_vec();
@@ -70,7 +68,7 @@ fn get_min_presses_joltage(config: &Configuration) -> usize {
         .unwrap_or_else(|| panic!("No solution found"))
 }
 
-fn get_min_presses_joltage_rec(missing_joltage: &Vec<usize>, buttons: &Vec<&Vec<usize>>) -> Option<usize> {
+fn get_min_presses_joltage_rec(missing_joltage: &Vec<u16>, buttons: &Vec<&Vec<usize>>) -> Option<u16> {
     if buttons.is_empty() {
         if missing_joltage.iter().all(|j| *j == 0) {
             return Some(0);
@@ -85,51 +83,58 @@ fn get_min_presses_joltage_rec(missing_joltage: &Vec<usize>, buttons: &Vec<&Vec<
             *joltage,
             buttons.iter()
                 .filter(|button| button.contains(&idx))
-                .sorted_by_key(|buttons| buttons.len()).rev()
-                .cloned()
-                .collect_vec()
+                .cloned().collect_vec()
         ))
         .min_by_key(|(_, buttons)| buttons.len())
         .unwrap();
 
-    combine(&buttons_to_manage.as_slice(), buttons, new_clicks, missing_joltage)
+    get_min_presses_joltage_solve_single_index(&buttons_to_manage, buttons, new_clicks, missing_joltage)
         .map(|curr_clicks| curr_clicks + new_clicks)
 }
 
-fn combine(managed_buttons: &[&Vec<usize>], buttons: &Vec<&Vec<usize>>, clicks: usize, missing_joltage: &Vec<usize>) -> Option<usize> {
+fn get_min_presses_joltage_solve_single_index(
+    managed_buttons: &[&Vec<usize>],
+    buttons: &Vec<&Vec<usize>>,
+    clicks: u16,
+    missing_joltage: &Vec<u16>
+) -> Option<u16> {
     match managed_buttons.len() {
         0 => None,
         1 => {
-            let button = managed_buttons[0];
-            let mut new_missing_joltage = missing_joltage.clone();
-
-            for effect in button {
-                if new_missing_joltage[*effect] < clicks {
-                    return None
-                }
-                new_missing_joltage[*effect] = new_missing_joltage[*effect] - clicks
-            }
+            let new_missing_joltage = &mut missing_joltage.clone();
+            update_new_missing_joltage(missing_joltage, new_missing_joltage, clicks, managed_buttons[0])?;
 
             let next_buttons = buttons.iter()
                 .filter(|button| button.iter().all(|idx| new_missing_joltage[*idx] > 0)).cloned()
                 .collect_vec();
 
-            get_min_presses_joltage_rec(&new_missing_joltage, &next_buttons)
+            get_min_presses_joltage_rec(new_missing_joltage, &next_buttons)
         },
-        _ => (0..=clicks).rev().filter_map(|clicks_on_button| {
-            let button = managed_buttons[0];
-            let mut new_missing_joltage = missing_joltage.clone();
+        _ => {
+            let new_missing_joltage = &mut missing_joltage.clone();
 
-            for effect in button {
-                if new_missing_joltage[*effect] < clicks_on_button {
-                    return None;
-                }
-                new_missing_joltage[*effect] = new_missing_joltage[*effect] - clicks_on_button
-            }
-
-            combine(&managed_buttons[1..], buttons, clicks - clicks_on_button, &new_missing_joltage)
-        }).min()
+            (0..=clicks).filter_map(|clicks_on_button| {
+                update_new_missing_joltage(missing_joltage, new_missing_joltage, clicks_on_button, managed_buttons[0])?;
+                get_min_presses_joltage_solve_single_index(&managed_buttons[1..], buttons, clicks - clicks_on_button, new_missing_joltage)
+            }).min()
+        }
     }
+}
+
+fn update_new_missing_joltage(
+    missing_joltage: &Vec<u16>,
+    new_missing_joltage: &mut Vec<u16>,
+    clicks_on_button: u16,
+    button: &Vec<usize>
+) -> Option<bool> {
+    for effect in button {
+        if missing_joltage[*effect] < clicks_on_button {
+            return None;
+        }
+        new_missing_joltage[*effect] = missing_joltage[*effect] - clicks_on_button
+    }
+
+    Some(true)
 }
 
 fn get_configurations(lines: &[String]) -> Vec<Configuration> {
@@ -143,7 +148,7 @@ fn get_configurations(lines: &[String]) -> Vec<Configuration> {
             .flat_map(|lights| lights.get(1).unwrap().as_str().chars().map(|c| c == '#'));
         let light_joltages = joltage_regex
             .captures_iter(line)
-            .flat_map(|joltages| joltages.get(1).unwrap().as_str().split(",").map(|joltage| parse_usize(joltage)));
+            .flat_map(|joltages| joltages.get(1).unwrap().as_str().split(",").map(|joltage| parse_u16(joltage)));
 
         let lights = light_states.zip(light_joltages)
             .map(|(state, joltage)| Light { state, joltage })
