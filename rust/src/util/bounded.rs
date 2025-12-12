@@ -19,13 +19,13 @@ impl<T: PartialEq> Index<&Index2D> for Bounded<T> {
     type Output = T;
 
     fn index(&self, index: &Index2D) -> &Self::Output {
-        self.find_safe(index)
+        &self.content[index.1][index.0]
     }
 }
 
 impl<T: PartialEq> IndexMut<&Index2D> for Bounded<T> {
     fn index_mut(&mut self, index: &Index2D) -> &mut Self::Output {
-        self.find_safe_mut(index)
+        &mut self.content[index.1][index.0]
     }
 }
 
@@ -64,6 +64,10 @@ impl<T: Copy> Bounded<T> {
         Bounded { content: new_content, height, width }
     }
 
+    pub fn of_size(width: usize, height: usize, default: &T) -> Bounded<T> {
+        Bounded { content: vec![vec![*default; width]; height], height, width }
+    }
+
     // TODO Impl later
     // pub fn map<V>(&self, mapper: &dyn for<'a> FnMut(&T) -> V) -> Bounded<T> {
     //     self.content.iter()
@@ -96,14 +100,6 @@ impl<T: PartialEq> Bounded<T> {
 
     pub fn find(&self, coord: &Index2D) -> Option<&T> {
         self.content.get(coord.1)?.get(coord.0)
-    }
-
-    pub fn find_safe(&self, coord: &Index2D) -> &T {
-        &self.content[coord.1][coord.0]
-    }
-
-    pub fn find_safe_mut(&mut self, coord: &Index2D) -> &mut T {
-        &mut self.content[coord.1][coord.0]
     }
 
     pub fn is_within(&self, Index2D(x, y): &Index2D) -> bool {

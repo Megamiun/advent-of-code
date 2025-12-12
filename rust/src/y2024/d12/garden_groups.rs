@@ -52,7 +52,7 @@ impl Bounded<char> {
         Direction::VALUES.iter()
             .for_each(|dir| to_visit.push_back((*coord, *dir)));
 
-        let group = self.find_safe(coord);
+        let group = &self[coord];
 
         while !to_visit.is_empty() {
             let (curr, dir) = to_visit.pop_back().unwrap();

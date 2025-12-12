@@ -30,7 +30,7 @@ impl Bounded<char> {
         (1..self.height - 1).map(|y| {
             (1..self.width - 1).filter(|&x| {
                 let position = &Index2D(x, y);
-                let char = self.find_safe(position);
+                let char = &self[position];
 
                 char == &'A' && self.is_xmas(position)
             }).count()
@@ -40,8 +40,11 @@ impl Bounded<char> {
     fn is_xmas(&self, position: &Index2D) -> bool {
         PERMUTATIONS.iter().any(|permutation|
             permutation.iter().all(|(char, diff)|
-                self.find_safe(&(position + diff[0]).unwrap()) == char &&
-                    self.find_safe(&(position + diff[1]).unwrap()) == char
+                {
+                    let coord = &(position + diff[1]).unwrap();
+                    self[&(position + diff[0]).unwrap()] == *char &&
+                        &self[coord] == char
+                }
             ))
     }
 }

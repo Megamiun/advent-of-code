@@ -51,7 +51,7 @@ impl Bounded<Cell> {
 
     fn push(&mut self, curr: &Index2D, direction: Direction, horizontal: bool) {
         let next = (curr + direction.get_dir()).unwrap();
-        let next_cell = *self.find_safe(&next);
+        let next_cell = self[&next];
 
         match next_cell {
             Box => self.push(&next, direction, horizontal),
@@ -74,14 +74,14 @@ impl Bounded<Cell> {
             _ => { }
         };
 
-        let curr_cell = *self.find_safe(&curr);
+        let curr_cell = self[&curr];
         self[&next] = curr_cell;
         self[&curr] = Empty;
     }
 
     fn can_move(&self, curr: &Index2D, direction: Direction, horizontal: bool) -> bool {
         let next = (curr + direction.get_dir()).unwrap();
-        let next_cell = *self.find_safe(&next);
+        let next_cell = self[&next];
 
         match next_cell {
             Box => self.can_move(&next, direction, horizontal),

@@ -11,27 +11,19 @@ impl<T: PartialEq, const WIDTH: usize, const HEIGHT: usize> Index<&Index2D> for 
     type Output = T;
 
     fn index(&self, index: &Index2D) -> &Self::Output {
-        self.find_safe(index)
+        &self.content[index.1][index.0]
     }
 }
 
 impl<T: PartialEq, const WIDTH: usize, const HEIGHT: usize> IndexMut<&Index2D> for ArrayBounded<T, WIDTH, HEIGHT> {
     fn index_mut(&mut self, index: &Index2D) -> &mut Self::Output {
-        self.find_safe_mut(index)
+        &mut self.content[index.1][index.0]
     }
 }
 
 impl<T: PartialEq, const WIDTH: usize, const HEIGHT: usize> ArrayBounded<T, WIDTH, HEIGHT> {
     pub fn find(&self, coord: &Index2D) -> Option<&T> {
         self.content.get(coord.1)?.get(coord.0)
-    }
-
-    pub fn find_safe(&self, coord: &Index2D) -> &T {
-        &self.content[coord.1][coord.0]
-    }
-
-    pub fn find_safe_mut(&mut self, coord: &Index2D) -> &mut T {
-        &mut self.content[coord.1][coord.0]
     }
 
     pub fn find_adjacent_with_content_iter<'a>(&'a self, index: &'a Index2D) -> impl Iterator<Item=(Index2D, &'a T)> {

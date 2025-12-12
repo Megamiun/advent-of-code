@@ -15,10 +15,10 @@ impl Bounded<char> {
     fn find_all_xmas_simple(&self) -> usize {
         (0..self.height).map(|y| {
             (0..self.width).map(|x| {
-                let position = Index2D(x, y);
+                let position = &Index2D(x, y);
 
-                match self.find_safe(&position) {
-                    'X' => DIRECTIONS.iter().filter(|&dir| self.is_valid(&position, dir, MAS)).count(),
+                match &self[position] {
+                    'X' => DIRECTIONS.iter().filter(|&dir| self.is_valid(position, dir, MAS)).count(),
                     _ => 0
                 }
             }).sum::<usize>()
