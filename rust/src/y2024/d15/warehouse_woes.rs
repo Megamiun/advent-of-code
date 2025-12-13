@@ -30,13 +30,11 @@ fn move_robot(map: &mut Bounded<Cell>, directions: &[String]) -> usize {
 
 impl Bounded<Cell> {
     fn widen(&self) -> Bounded<Cell> {
-        let content = self.content.iter().map(|line| {
-            line.iter()
-                .flat_map(|cell| cell.widen())
-                .collect_vec()
-        }).collect_vec();
+        let content = self.content.iter()
+            .flat_map(|cell| cell.widen())
+            .collect_vec();
 
-        Bounded::from(content)
+        Bounded::from((content, self.width * 2, self.height))
     }
 
     fn move_robot(&mut self, robot: &Index2D, direction: Direction) -> Index2D {
@@ -74,9 +72,9 @@ impl Bounded<Cell> {
             _ => { }
         };
 
-        let curr_cell = self[&curr];
+        let curr_cell = self[curr];
         self[&next] = curr_cell;
-        self[&curr] = Empty;
+        self[curr] = Empty;
     }
 
     fn can_move(&self, curr: &Index2D, direction: Direction, horizontal: bool) -> bool {

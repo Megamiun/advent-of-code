@@ -58,7 +58,7 @@ impl Bounded<Option<usize>> {
             .flat_map(|index_dist| diffs.iter().map(move |diff| (index_dist, diff)))
             .filter_map(|((dest, dest_dist), (diff, distance))| {
                 let source = (dest + diff)?;
-                let shortcut_value = dest_dist.checked_sub((*self.find(&source)?)? + distance)?;
+                let shortcut_value = dest_dist.checked_sub((*self.get(&source)?)? + distance)?;
 
                 Some(shortcut_value)
             })

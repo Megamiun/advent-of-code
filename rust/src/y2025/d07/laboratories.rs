@@ -29,7 +29,7 @@ impl Bounded<char> {
 
     fn visit(&self, splitters: &mut FxHashMap<Index2D, usize>, origin: Index2D, direction: Direction) -> usize {
         let current = (origin + direction).unwrap();
-        match self.find(&current) {
+        match self.get(&current) {
             Some('^') => {
                 if splitters.contains_key(&current) {
                     return splitters[&current];

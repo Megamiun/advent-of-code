@@ -1,6 +1,7 @@
 use crate::util::bounded::Bounded;
 use crate::util::coordinates::{Diff, Index2D};
-use itertools::chain;
+use itertools::{chain, Itertools};
+use std::iter::successors;
 
 static XMAS: &[char] = &['X', 'M', 'A', 'S'];
 static SAMX: &[char] = &['S', 'A', 'M', 'X'];
@@ -13,7 +14,7 @@ pub fn find_all_xmas_collecting(lines: &[String]) -> usize {
 impl Bounded<char> {
     fn find_all_xmas_collecting(&self) -> usize {
         chain!(
-            self.content.clone(),
+            self.collect_lines(),
             self.collect_columns(),
             self.collect_diagonals()
         ).map(|line|
@@ -21,6 +22,12 @@ impl Bounded<char> {
                 .filter(|&window| window == XMAS || window == SAMX)
                 .count()
         ).sum()
+    }
+
+    fn collect_lines(&self) -> Vec<Vec<char>> {
+        (0..self.height)
+            .map(|x| self.content[x * self.width..(x + 1) * self.width].iter().cloned().collect_vec())
+            .collect_vec()
     }
 
     fn collect_columns(&self) -> Vec<Vec<char>> {
@@ -51,8 +58,8 @@ impl Bounded<char> {
     }
 
     fn collect_until_end(&self, start: &Index2D, diff: &Diff) -> Vec<char> {
-        std::iter::successors(Option::from(*start), |prev| prev + diff)
-            .map_while(|pos| self.find(&pos))
+        successors(Some(*start), |prev| prev + diff)
+            .map_while(|pos| self.get(&pos))
             .copied().collect()
     }
 }

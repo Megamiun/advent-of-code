@@ -1,8 +1,8 @@
-use crate::util::coordinates::Index2D;
-use crate::y2024::d18::parse::parse;
 use crate::util::bounded::Bounded;
+use crate::util::coordinates::Index2D;
 use crate::util::direction::Direction;
 use crate::util::direction::Direction::{Down, Left, Right, Up};
+use crate::y2024::d18::parse::parse;
 use rustc_hash::FxHashSet;
 
 #[allow(dead_code)]
@@ -34,8 +34,7 @@ impl Bounded<bool> {
     }
 
     fn get_a_path_rec(&self, curr: &Index2D, goal: &Index2D, visited: &mut FxHashSet<Index2D>) -> Option<Vec<Index2D>> {
-        let curr_content = self.find(curr);
-        if curr_content.is_none() || *curr_content.unwrap() || !visited.insert(*curr) {
+        if *self.get(curr)? || !visited.insert(*curr) {
             return None
         }
         

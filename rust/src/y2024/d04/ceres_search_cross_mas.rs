@@ -1,5 +1,5 @@
-use crate::util::coordinates::{Diff, Index2D};
 use crate::util::bounded::Bounded;
+use crate::util::coordinates::{Diff, Index2D};
 
 static PERMUTATIONS: &[[(char, [Diff; 2]); 2]] = &[
     [
@@ -30,21 +30,20 @@ impl Bounded<char> {
         (1..self.height - 1).map(|y| {
             (1..self.width - 1).filter(|&x| {
                 let position = &Index2D(x, y);
-                let char = &self[position];
+                let char = self[position];
 
-                char == &'A' && self.is_xmas(position)
+                char == 'A' && self.is_xmas(position)
             }).count()
         }).sum()
     }
 
     fn is_xmas(&self, position: &Index2D) -> bool {
         PERMUTATIONS.iter().any(|permutation|
-            permutation.iter().all(|(char, diff)|
-                {
-                    let coord = &(position + diff[1]).unwrap();
-                    self[&(position + diff[0]).unwrap()] == *char &&
-                        &self[coord] == char
-                }
-            ))
+            permutation.iter().all(|(char, diff)| {
+                let coord0 = &(position + diff[0]).unwrap();
+                let coord1 = &(position + diff[1]).unwrap();
+                self[coord0] == *char && self[coord1] == *char
+            })
+        )
     }
 }

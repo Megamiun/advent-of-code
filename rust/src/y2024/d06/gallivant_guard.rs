@@ -77,7 +77,7 @@ impl Bounded<char> {
         let next = (pos + direction.get_dir())?;
 
         if *obstacle == next {
-            return Option::from((*pos, direction.next()));
+            return Some((*pos, direction.next()));
         }
 
         self.get_next(pos, direction, &next)
@@ -89,9 +89,9 @@ impl Bounded<char> {
     }
 
     fn get_next(&self, pos: &Index2D, direction: Direction, next: &Index2D) -> Option<(Index2D, Direction)> {
-        match self.find(&next)? {
-            '#' => Option::from((*pos, direction.next())),
-            _ => Option::from((*next, direction)),
+        match self.get(&next)? {
+            '#' => Some((*pos, direction.next())),
+            _ => Some((*next, direction)),
         }
     }
 
