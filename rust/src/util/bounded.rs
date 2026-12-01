@@ -121,6 +121,15 @@ impl<T> Bounded<T> {
         Bounded::from(new_map)
     }
 
+    pub fn map<V, F>(&self, map_to: F) -> Bounded<V>
+    where F: Fn(&T) -> V {
+        Bounded {
+            content: self.content.iter().map(&map_to).collect_vec(),
+            height: self.height,
+            width: self.width,
+        }
+    }
+
     pub fn get(&self, coord: &Index2D) -> Option<&T> {
         self.content.get(self.convert_to_inline_index(coord)?)
     }

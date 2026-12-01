@@ -14,6 +14,10 @@ If you have shared your inputs, please consider deleting them from history, I ha
 
 Possibly out of date at the moment you look at it, but at the best effort basis:
 
+### 2026
+
+- ★★ d01 - [Rust](rust/src/y2026/d01)
+
 ### 2025
 
 - ★★ d01 - [Rust](rust/src/y2025/d01)
