@@ -6,9 +6,7 @@ pub fn get_most_common_ids_multiplied(lines: &[String]) -> i32 {
     get_ids(lines).iter()
         .counts_by(|line| *line)
         .iter()
-        .sorted_by_key(|group| group.1)
-        .rev()
-        .take(3)
+        .k_largest_by_key(3, |group| group.1)
         .fold(1, |acc, group| acc * group.0)
 }
 
@@ -17,8 +15,7 @@ pub fn get_least_common_ids_multiplied(lines: &[String]) -> i32 {
     get_ids(lines).iter()
         .counts_by(|line| *line)
         .iter()
-        .sorted_by_key(|group| group.1)
-        .take(3)
+        .k_smallest_by_key(3, |group| group.1)
         .fold(1, |acc, group| acc * group.0)
 }
 
