@@ -1,9 +1,10 @@
-use std::sync::LazyLock;
-use derive_more::Display;
-use itertools::Itertools;
-use regex::Regex;
 use crate::util::parse_num::parse_usize;
 use crate::y2026::d05::rhythmic_factory::Button::{Append, Bksp, Div, Map, Mult, Oct};
+use itertools::Itertools;
+use regex::Regex;
+use rustc_hash::FxHashSet;
+use std::collections::VecDeque;
+use std::sync::LazyLock;
 
 static APPEND_FINDER: LazyLock<Regex> = LazyLock::new(|| Regex::new("\\[(\\d+)]").unwrap());
 static MULT_FINDER: LazyLock<Regex> = LazyLock::new(|| Regex::new("\\*(\\d+)").unwrap());
@@ -23,16 +24,27 @@ enum Button {
     Bksp
 }
 
+impl Button {
+    fn apply(self: &Button, current: usize) -> usize {
+        match self {
+            Append(num) => current * 10 + num,
+            Mult(num) => current * num,
+            Div(num) => current / num,
+            Map(from, to) => parse_usize(&current.to_string().replace(from, to)),
+            Oct => parse_usize(&format!("{:o}", current)),
+            Bksp => current / 10
+        }
+    }
+}
+
 #[allow(dead_code)]
 pub fn get_sum_of_possible_outputs(lines: &[String]) -> usize {
-    let buttons = parse_buttons(lines);
-
-    get_possible(&buttons, 0, 3).iter().unique().sum()
+    get_possible(&parse_buttons(lines), 0, 3).iter().unique().sum()
 }
 
 #[allow(dead_code)]
 pub fn get_sum_of_possible_outputs_unlimited(lines: &[String]) -> usize {
-    0
+    get_possible_unlimited(&parse_buttons(lines)).iter().sum()
 }
 
 fn get_possible(buttons: &Vec<Button>, current: usize, remaining: usize) -> Vec<usize> {
@@ -40,20 +52,32 @@ fn get_possible(buttons: &Vec<Button>, current: usize, remaining: usize) -> Vec<
         return vec![current];
     }
 
-    buttons.into_iter()
+    buttons.iter()
         .filter(|button| current != 0 || matches!(button, Append(_)) || matches!(button, Map(_, _)))
-        .flat_map(|button| match button {
-            Append(num) => get_possible(buttons,current * 10 + num, remaining - 1),
-            Mult(num) => get_possible(buttons,current * num, remaining - 1),
-            Div(num) => get_possible(buttons,current / num, remaining - 1),
-            Map(from, to) => get_possible(buttons, parse_usize(&current.to_string().replace(from, to)), remaining - 1),
-            Oct => get_possible(buttons, parse_usize(&format!("{:o}", current)), remaining - 1),
-            Bksp => get_possible(buttons, current / 10, remaining - 1)
-        }).chain([current]).collect()
+        .flat_map(|button| get_possible(buttons, button.apply(current), remaining - 1))
+        .chain([current]).collect()
 }
 
-#[allow(dead_code)]
-pub fn get_sum_of_complete_costs(lines: &[String]) -> usize {0
+fn get_possible_unlimited(buttons: &Vec<Button>) -> FxHashSet<usize> {
+    let mut to_visit = VecDeque::new();
+    let mut visited = FxHashSet::default();
+
+    to_visit.push_back(0);
+
+    while to_visit.len() > 0 {
+        let current = to_visit.pop_front().unwrap();
+        if current > 9999 || !visited.insert(current) {
+            continue;
+        }
+
+        for button in buttons {
+            if current != 0 || matches!(button, Append(_)) || matches!(button, Map(_, _)) {
+                to_visit.push_front(button.apply(current))
+            }
+        }
+    }
+
+    visited
 }
 
 fn parse_buttons(lines: &[String]) -> Vec<Button> {
