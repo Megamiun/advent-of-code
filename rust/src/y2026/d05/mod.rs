@@ -2,9 +2,9 @@ mod rhythmic_factory;
 
 #[cfg(test)]
 mod tests {
+    use crate::y2026::d05::rhythmic_factory::{get_sum_of_possible_outputs, get_sum_of_possible_outputs_unlimited};
     use crate::{assert_aoc, run_for_file};
     use rstest::rstest;
-    use crate::y2026::d05::rhythmic_factory::{get_sum_of_possible_outputs, get_sum_of_possible_outputs_unlimited};
 
     #[rstest]
     #[case::sample("sample", 4268)]

@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use itertools::Itertools;
 use rustc_hash::{FxBuildHasher, FxHashMap};
+use std::collections::HashMap;
 
 #[allow(dead_code)]
 pub fn get_steps_num(lines: &[String]) -> usize {
@@ -51,7 +51,7 @@ fn get_steps(lines: &[String]) -> Vec<char> {
 }
 
 fn get_indices(path: &str) -> HashMap<char, usize, FxBuildHasher> {
-    let mut data = FxHashMap::<char, usize>::default();
+    let mut data = FxHashMap::default();
 
     path.char_indices()
         .for_each(|(i, c)| { data.insert(c, i + 1); });

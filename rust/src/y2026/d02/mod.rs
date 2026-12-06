@@ -2,9 +2,9 @@ mod fulminating_farmland;
 
 #[cfg(test)]
 mod tests {
+    use crate::y2026::d02::fulminating_farmland::{get_biggest_path, get_steps_num};
     use crate::{assert_aoc, run_for_file};
     use rstest::rstest;
-    use crate::y2026::d02::fulminating_farmland::{get_steps_num, get_biggest_path};
 
     #[rstest]
     #[case::sample("sample", 16)]

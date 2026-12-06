@@ -2,9 +2,9 @@ mod perilous_pier;
 
 #[cfg(test)]
 mod tests {
+    use crate::y2026::d04::perilous_pier::{get_sum_of_complete_costs, get_sum_of_costs};
     use crate::{assert_aoc, run_for_file};
     use rstest::rstest;
-    use crate::y2026::d04::perilous_pier::{get_sum_of_complete_costs, get_sum_of_costs};
 
     #[rstest]
     #[case::sample("sample", 16)]

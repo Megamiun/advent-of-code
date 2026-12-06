@@ -2,9 +2,9 @@ mod foggy_forest;
 
 #[cfg(test)]
 mod tests {
+    use crate::y2026::d03::foggy_forest::{get_num_rotatable_squares, get_num_squares};
     use crate::{assert_aoc, run_for_file};
     use rstest::rstest;
-    use crate::y2026::d03::foggy_forest::{get_num_squares, get_num_rotatable_squares};
 
     #[rstest]
     #[case::sample("sample", 5)]
