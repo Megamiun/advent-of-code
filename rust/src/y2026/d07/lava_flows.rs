@@ -1,10 +1,10 @@
-use crate::util::parse_num::{parse_i32, parse_usize};
-use itertools::{Itertools};
-use regex::Regex;
-use std::sync::LazyLock;
-use rustc_hash::{FxHashMap, FxHashSet};
 use crate::util::coordinates::{Diff, Index2D};
+use crate::util::parse_num::{parse_i32, parse_usize};
 use crate::y2026::d07::lava_flows::Rule::{At, Delta, Halfway};
+use itertools::Itertools;
+use regex::Regex;
+use rustc_hash::FxHashMap;
+use std::sync::LazyLock;
 
 static AT_FINDER: LazyLock<Regex> = LazyLock::new(|| Regex::new("(\\w+) is at (\\d+),(\\d+)").unwrap());
 static DIFF_FINDER: LazyLock<Regex> = LazyLock::new(|| Regex::new("(\\w+) is ([+-]\\d+),([+-]\\d+) from (\\w+)").unwrap());
@@ -17,14 +17,46 @@ enum Rule {
     Halfway { point: String, from: String, to: String },
 }
 
+impl Rule {
+    fn get_point(self: &Rule) -> &String {
+        match self {
+            At { point, .. } => point,
+            Delta { point, .. } => point,
+            Halfway { point, .. } => point
+        }
+    }
+}
+
 #[allow(dead_code)]
 pub fn get_position_of(lines: &[String], goal: String) -> String {
+    let Index2D(x, y) = get_position(&parse(lines), &goal);
+    format!("{},{}", x, y)
+}
+
+#[allow(dead_code)]
+pub fn get_position_of_complex(lines: &[String], goal: String) -> String {
     let content = &mut FxHashMap::default();
 
     calculate_positions(&parse(lines), content);
 
     let Index2D(x, y) = content[&goal];
     format!("{},{}", x, y)
+}
+
+fn get_position(rules: &Vec<Rule>, goal: &str) -> Index2D {
+    rules.iter()
+        .filter(|&rule| rule.get_point() == goal)
+        .map(|rule| { 
+            match rule {
+                At { position, .. } => position.clone(),
+                Delta { from, diff, .. } => (get_position(rules, &from) + diff).unwrap(),
+                Halfway { from, to, .. } => {
+                    let Index2D(x_from, y_from) = get_position(rules, &from);
+                    let Index2D(x_to, y_to) = get_position(rules, &to);
+                    Index2D((x_from + x_to) / 2, (y_from + y_to) / 2)
+                }
+            }
+        }).nth(0).unwrap()
 }
 
 fn calculate_positions(rules: &Vec<Rule>, positions: &mut FxHashMap<String, Index2D>) {
@@ -74,7 +106,7 @@ fn calculate_positions(rules: &Vec<Rule>, positions: &mut FxHashMap<String, Inde
         for rule in &halfway_from_rules[..] {
             if let Halfway { from, to, point } = rule {
                 let base = positions[point];
-                let diff: Diff = (base - positions[to]) * 2;
+                let diff = base - positions[to];
                 positions.insert(from.clone(), (base + diff).unwrap());
             }
         }
@@ -93,7 +125,7 @@ fn calculate_positions(rules: &Vec<Rule>, positions: &mut FxHashMap<String, Inde
         for rule in &halfway_to_rules[..] {
             if let Halfway { from, to, point } = rule {
                 let base = positions[point];
-                let diff: Diff = (base - positions[from]) * 2;
+                let diff = base - positions[from];
                 positions.insert(to.clone(), (base + diff).unwrap());
             }
         }
@@ -169,7 +201,7 @@ fn calculate_positions(rules: &Vec<Rule>, positions: &mut FxHashMap<String, Inde
         println!("{:?}", paths);
         for (path, _) in &paths[..] {
             let base = positions[path[0]];
-            let diff: Diff = (base - positions[path[3]]) / 3;
+            let diff: Diff = (positions[path[3]] - base) / 3;
             let diff2: Diff = diff * 2;
             positions.insert(path[1].clone(), (base + diff).unwrap());
             positions.insert(path[2].clone(), (base + diff2).unwrap());
@@ -180,27 +212,8 @@ fn calculate_positions(rules: &Vec<Rule>, positions: &mut FxHashMap<String, Inde
         return
     }
 
-    println!("{}", positions.len());
-
-    // rules.iter()
-    //     .filter(|&rule| rule.get_point() == goal)
-    //     .filter_map(|rule| {
-    //         if !rules_used.insert((goal, rule.clone())) {
-    //             return None
-    //         }
-    //
-    //         println!("{}: {:?}", goal, rule);
-    //
-    //         match rule {
-    //             At { position, .. } => Some(position.clone()),
-    //             Delta { from, diff, .. } => get_position(rules, &from, rules_used)? + diff,
-    //             Halfway { from, to, .. } => {
-    //                 let Index2D(x_from, y_from) = get_position(rules, &from, rules_used)?;
-    //                 let Index2D(x_to, y_to) = get_position(rules, &to, rules_used)?;
-    //                 Some(Index2D((x_from + x_to) / 2, (y_from + y_to) / 2))
-    //             }
-    //         }
-    //     }
+    println!("{:?}", positions);
+    println!("{:?}", rules);
 }
 
 fn parse(lines: &[String]) -> Vec<Rule> {

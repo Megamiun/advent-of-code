@@ -120,7 +120,7 @@ impl Add<Index2D> for Diff {
     type Output = Diff;
 
     fn add(self, other: Index2D) -> Self::Output {
-        Diff(self.0 - other.0 as i32, self.1 - other.1 as i32)
+        Diff(self.0 + other.0 as i32, self.1 + other.1 as i32)
     }
 }
 
