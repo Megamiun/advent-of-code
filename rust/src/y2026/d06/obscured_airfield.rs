@@ -1,7 +1,10 @@
 use itertools::Itertools;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use std::collections::{HashMap, HashSet, VecDeque};
-
+use std::ops::IndexMut;
+use crate::util::bounded::Bounded;
+use crate::util::coordinates::{Diff, Index2D};
+use crate::util::direction::Direction::{Down, Right};
 use crate::util::parse_num::parse_usize;
 
 #[allow(dead_code)]
@@ -17,6 +20,108 @@ pub fn get_center(lines: &[String]) -> usize {
     get_center_node(&graph, &layer, &mut FxHashSet::from_iter(layer.iter().copied()))
 }
 
+#[allow(dead_code)]
+pub fn get_light_coordinates_at(lines: &[String], id: usize, light_positions: &[Index2D]) -> String {
+    let graph = &parse_graph(lines);
+
+    let bounded = &mut Bounded::of_size(graph.len().isqrt(), graph.len().isqrt(), &Option::<usize>::None);
+
+    let corner = graph.iter()
+        .filter(|(_, values)| values.len() == 2)
+        .nth(0).unwrap();
+
+    bounded[&Index2D(0, 0)] = Some(*corner.0);
+
+    for diag in 0..bounded.width {
+        for x in 0..=diag {
+            let pos = Index2D(x, diag - x);
+            let curr = bounded[&pos].unwrap();
+
+            println!("{:?}", pos);
+
+            let get_neighbors = |bounded: &Bounded<Option<usize>>, pos| bounded.find_adjacent_with_content(pos)
+                .filter_map(|(_, content)| *content)
+                .collect_vec();
+
+            let neighbors = get_neighbors(bounded, &pos);
+
+            let non_visited = graph[&curr].iter()
+                .filter(|node| !neighbors.contains(node))
+                .copied()
+                .collect_vec();
+
+            let down_pos = &(pos + Down.get_dir()).unwrap();
+            let down = if bounded.is_within(down_pos) {
+                // TODO Temp to test against borrow checker
+                let borrow = &bounded.map(|v| *v);
+                Some(*bounded[down_pos].get_or_insert_with(|| *non_visited.iter().filter(|v| get_neighbors(borrow, down_pos).iter().all(|v2| graph[v2].contains(v))).nth(0).unwrap()))
+            } else {
+                None
+            };
+
+            let right_pos = &(pos + Right.get_dir()).unwrap();
+            let right = if bounded.is_within(right_pos) {
+                // TODO Temp to test against borrow checker
+                let borrow = &bounded.map(|v| *v);
+                Some(*bounded[down_pos].get_or_insert_with(|| *non_visited.iter().filter(|v| get_neighbors(borrow, down_pos).iter().all(|v2| graph[v2].contains(v))).nth(0).unwrap()))
+            } else {
+                None
+            };
+
+            if down.is_some() && right.is_some() {
+                let diagonal_pos = &(right_pos + Down.get_dir()).unwrap();
+
+                let down_connections = &graph[&down.unwrap()];
+                let right_connections = &graph[&right.unwrap()];
+
+                bounded[diagonal_pos] =
+                    down_connections.iter()
+                        .filter(|&&value| curr != value)
+                        .filter(|&value| right_connections.contains(value))
+                        .copied().nth(0);
+            };
+        }
+    }
+
+    println!("{:?}", bounded.content);
+    let nodes = (0..light_positions.len())
+        .map(|index| (bounded.find_first(&Some(index + 1)).unwrap(), light_positions[index]))
+        .collect_vec();
+
+    let center = Index2D(bounded.width / 2, bounded.height / 2);
+
+    for flipped in [true, false] {
+        for turns in 0..4 {
+            let flip = |&Index2D(x, y): &Index2D| -> Index2D {
+                if !flipped {
+                    return Index2D(x, y)
+                }
+                Index2D(bounded.width - x, y)
+            };
+
+            let rotate = |start: &Index2D| -> Index2D {
+                (center + (0..turns).fold(start - center, |Diff(x, y), _| Diff(y, -x))).unwrap()
+            };
+
+            let correct = |start: &Index2D| -> Index2D {
+                flip(&rotate(start))
+            };
+
+            let diffs = nodes.iter()
+                .map(|(original, target)| target - correct(original))
+                .collect_vec();
+
+            if diffs.iter().all_equal() {
+                let diff = diffs[0];
+                let Index2D(x, y) = (correct(&bounded.find_first(&Some(id)).unwrap()) + diff).unwrap();
+                return format!("{};{}", x, y)
+            }
+        }
+    }
+
+    "".to_string()
+}
+
 fn get_center_node(graph: &FxHashMap<usize, Vec<usize>>, layer: &Vec<usize>, visited: &mut FxHashSet<usize>) -> usize {
     let next_layer = layer.iter()
         .flat_map(|node| graph[node].iter())
@@ -29,11 +134,6 @@ fn get_center_node(graph: &FxHashMap<usize, Vec<usize>>, layer: &Vec<usize>, vis
     }
 
     get_center_node(graph, &next_layer, visited)
-}
-
-#[allow(dead_code)]
-pub fn pt2(lines: &[String]) -> usize {
-    0
 }
 
 fn parse_graph(lines: &[String]) -> FxHashMap<usize, Vec<usize>> {

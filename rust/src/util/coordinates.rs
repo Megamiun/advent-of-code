@@ -19,6 +19,9 @@ impl Index2D {
 
         Some(Index2D(new_x, new_y))
     }
+    pub fn from_coords([x, y]: &[usize; 2]) -> Index2D {
+        Index2D(*x, *y)
+    }
 }
 
 impl Add<Direction> for Index2D {
