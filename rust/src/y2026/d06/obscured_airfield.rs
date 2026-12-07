@@ -1,11 +1,10 @@
-use itertools::Itertools;
-use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
-use std::collections::{HashMap, HashSet, VecDeque};
-use std::ops::IndexMut;
 use crate::util::bounded::Bounded;
 use crate::util::coordinates::{Diff, Index2D};
-use crate::util::direction::Direction::{Down, Left, Right, Up};
+use crate::util::direction::Direction::{Down, Right};
 use crate::util::parse_num::parse_usize;
+use itertools::Itertools;
+use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
+use std::collections::HashMap;
 
 #[allow(dead_code)]
 pub fn get_center(lines: &[String]) -> usize {
