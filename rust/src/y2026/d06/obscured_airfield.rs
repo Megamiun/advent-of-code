@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::ops::IndexMut;
 use crate::util::bounded::Bounded;
 use crate::util::coordinates::{Diff, Index2D};
-use crate::util::direction::Direction::{Down, Right};
+use crate::util::direction::Direction::{Down, Left, Right, Up};
 use crate::util::parse_num::parse_usize;
 
 #[allow(dead_code)]
@@ -32,12 +32,15 @@ pub fn get_light_coordinates_at(lines: &[String], id: usize, light_positions: &[
 
     bounded[&Index2D(0, 0)] = Some(*corner.0);
 
-    for diag in 0..bounded.width {
+    for diag in 0..bounded.width * 2 {
         for x in 0..=diag {
             let pos = Index2D(x, diag - x);
-            let curr = bounded[&pos].unwrap();
 
-            println!("{:?}", pos);
+            if !bounded.is_within(&pos) {
+                continue;
+            }
+
+            let curr = bounded[&pos].unwrap();
 
             let get_neighbors = |bounded: &Bounded<Option<usize>>, pos| bounded.find_adjacent_with_content(pos)
                 .filter_map(|(_, content)| *content)
@@ -52,18 +55,24 @@ pub fn get_light_coordinates_at(lines: &[String], id: usize, light_positions: &[
 
             let down_pos = &(pos + Down.get_dir()).unwrap();
             let down = if bounded.is_within(down_pos) {
-                // TODO Temp to test against borrow checker
-                let borrow = &bounded.map(|v| *v);
-                Some(*bounded[down_pos].get_or_insert_with(|| *non_visited.iter().filter(|v| get_neighbors(borrow, down_pos).iter().all(|v2| graph[v2].contains(v))).nth(0).unwrap()))
+                let neighbors = get_neighbors(bounded, down_pos);
+
+                Some(
+                    *bounded[down_pos].get_or_insert_with(|| *non_visited.iter()
+                        .filter(|v| neighbors.iter().all(|n| graph[n].contains(*v)))
+                        .nth(0).unwrap()))
             } else {
                 None
             };
 
             let right_pos = &(pos + Right.get_dir()).unwrap();
             let right = if bounded.is_within(right_pos) {
-                // TODO Temp to test against borrow checker
-                let borrow = &bounded.map(|v| *v);
-                Some(*bounded[down_pos].get_or_insert_with(|| *non_visited.iter().filter(|v| get_neighbors(borrow, down_pos).iter().all(|v2| graph[v2].contains(v))).nth(0).unwrap()))
+                let neighbors = get_neighbors(bounded, right_pos);
+
+                Some(
+                    *bounded[right_pos].get_or_insert_with(|| *non_visited.iter()
+                        .filter(|&v| down.is_none_or(|dv| dv != *v) && neighbors.iter().all(|n| graph[n].contains(v)))
+                        .nth(0).unwrap()))
             } else {
                 None
             };
@@ -83,7 +92,6 @@ pub fn get_light_coordinates_at(lines: &[String], id: usize, light_positions: &[
         }
     }
 
-    println!("{:?}", bounded.content);
     let nodes = (0..light_positions.len())
         .map(|index| (bounded.find_first(&Some(index + 1)).unwrap(), light_positions[index]))
         .collect_vec();
@@ -114,7 +122,7 @@ pub fn get_light_coordinates_at(lines: &[String], id: usize, light_positions: &[
             if diffs.iter().all_equal() {
                 let diff = diffs[0];
                 let Index2D(x, y) = (correct(&bounded.find_first(&Some(id)).unwrap()) + diff).unwrap();
-                return format!("{};{}", x, y)
+                return format!("{},{}", x, y)
             }
         }
     }
