@@ -8,12 +8,16 @@ pub fn get_password(lines: &[String]) -> String {
 }
 
 fn discover_password(fragment: &Vec<char>, remaining: usize, length: usize, step: usize) -> String {
+    if fragment.len() > remaining + length {
+        return fragment[remaining..remaining + length].iter().join("");
+    }
+
     if remaining == 0 {
         let mut joining_step = step;
         let mut joining_start = 0;
         let mut joining = fragment.clone();
 
-        while joining.len() < remaining + length {
+        while joining.len() < length {
             let replicated = &joining[joining_start..joining_start + joining_step];
             joining = joining.iter().chain(replicated.iter().rev()).copied().collect_vec();
 
@@ -21,20 +25,14 @@ fn discover_password(fragment: &Vec<char>, remaining: usize, length: usize, step
             joining_step += 1;
         }
 
-        return joining[remaining..remaining + length].iter().join("");
+        return joining.iter().take(length).join("");
     }
 
     let head = &fragment[..step];
     let tail = &fragment[1..];
     let next = tail.iter().chain(head.iter().rev()).copied().collect_vec();
 
-    discover_password(
-        &next,
-        remaining - 1,
-        length,
-        step + 1
-    )
-
+    discover_password(&next, remaining - 1, length, step + 1)
 }
 
 fn parse_params(lines: &[String]) -> (String, usize, usize) {
