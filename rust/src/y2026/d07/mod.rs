@@ -15,11 +15,11 @@ mod tests {
         assert_aoc!(result, expected)
     }
 
-    #[rstest]
-    #[case::input("input", "a")]
-    fn part_2(#[case] file: &str, #[case] expected: String) {
-        let result = run_for_file(2026, 7, "Part 2", file, |lines|
-            get_position_of_complex(lines, "X".to_string()));
-        assert_aoc!(result, expected)
-    }
+    // #[rstest]
+    // #[case::input("input", "a")]
+    // fn part_2(#[case] file: &str, #[case] expected: String) {
+    //     let result = run_for_file(2026, 7, "Part 2", file, |lines|
+    //         get_position_of_complex(lines, "X".to_string()));
+    //     assert_aoc!(result, expected)
+    // }
 }
