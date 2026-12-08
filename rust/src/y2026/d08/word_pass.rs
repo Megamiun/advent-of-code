@@ -1,10 +1,11 @@
+use std::collections::VecDeque;
 use itertools::Itertools;
 
 #[allow(dead_code)]
-pub fn get_password(lines: &[String]) -> String {
+pub fn get_password(lines: &[String], delta: usize) -> String {
     let (seed, start, length) = parse_params(lines);
 
-    discover_password(&seed.chars().collect_vec(), start - 1, length, 1)
+    discover_password(&seed.chars().collect_vec(), delta + start - 1, length, 1)
 }
 
 fn discover_password(fragment: &Vec<char>, remaining: usize, length: usize, step: usize) -> String {

@@ -10,17 +10,19 @@ mod tests {
     #[case::sample("sample", "dceacbed")]
     #[case::input("input", "vvbgdvckbqrdkvcq")]
     fn part_1(#[case] file: &str, #[case] expected: String) {
-        let result = run_for_file(2026, 8, "Part 1", file, get_password);
+        let result = run_for_file(2026, 8, "Part 1", file, |lines|
+            get_password(lines, 0));
+
         assert_aoc!(result, expected)
     }
 
-    // #[rstest]
-    // #[case::sample("sample", "12,22", 7, [[11,20], [10,22], [12,20]])]
-    // #[case::input("input", "31,47", 2026, [[47,30], [29,59], [56,35]])]
-    // fn part_2(#[case] file: &str, #[case] expected: String, #[case] id: usize, #[case] light_positions: [[usize; 2]; 3]) {
-    //     let result = run_for_file(2026, 8, "Part 2", file, |lines|
-    //         get_light_coordinates_at(lines, id, light_positions.iter().map(Index2D::from_coords).collect_vec().as_slice()));
-    //
-    //     assert_aoc!(result, expected)
-    // }
+    #[rstest]
+    #[case::sample("sample", "edebcaac")]
+    // #[case::input("input", "vvbgdvckbqrdkvcq")]
+    fn part_2(#[case] file: &str, #[case] expected: String) {
+        let result = run_for_file(2026, 8, "Part 1", file, |lines|
+            get_password(lines, 100000000000000));
+
+        assert_aoc!(result, expected)
+    }
 }
