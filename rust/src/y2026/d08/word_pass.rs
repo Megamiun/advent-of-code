@@ -1,4 +1,3 @@
-use std::collections::VecDeque;
 use itertools::Itertools;
 
 #[allow(dead_code)]
@@ -8,25 +7,23 @@ pub fn get_password(lines: &[String], delta: usize) -> String {
     discover_password(&seed.chars().collect_vec(), delta + start - 1, length, 1)
 }
 
+#[allow(dead_code)]
+pub fn get_password_math(lines: &[String], delta: usize) -> String {
+    let (seed, start, length) = parse_params(lines);
+
+    let start = delta + start - 1;
+    let end = start + length;
+
+    let starts = get_range_ends(&seed, end);
+
+    (start..end)
+        .map(|position| discover_password_math(&seed, &starts, position))
+        .join("").to_string()
+}
+
 fn discover_password(fragment: &Vec<char>, remaining: usize, length: usize, step: usize) -> String {
     if fragment.len() > remaining + length {
         return fragment[remaining..remaining + length].iter().join("");
-    }
-
-    if remaining == 0 {
-        let mut joining_step = step;
-        let mut joining_start = 0;
-        let mut joining = fragment.clone();
-
-        while joining.len() < length {
-            let replicated = &joining[joining_start..joining_start + joining_step];
-            joining = joining.iter().chain(replicated.iter().rev()).copied().collect_vec();
-
-            joining_start += 1;
-            joining_step += 1;
-        }
-
-        return joining.iter().take(length).join("");
     }
 
     let head = &fragment[..step];
@@ -34,6 +31,30 @@ fn discover_password(fragment: &Vec<char>, remaining: usize, length: usize, step
     let next = tail.iter().chain(head.iter().rev()).copied().collect_vec();
 
     discover_password(&next, remaining - 1, length, step + 1)
+}
+
+fn discover_password_math(seed: &String, ends: &Vec<(usize, usize)>, position: usize) -> char {
+    if position < seed.len() {
+        return seed.chars().nth(position).unwrap();
+    }
+
+    let (group, last) = ends.iter()
+        .filter(|(_, end)| *end >= position)
+        .nth(0)
+        .unwrap();
+
+    discover_password_math(seed, ends, group + last - position)
+}
+
+fn get_range_ends(seed: &String, end: usize) -> Vec<(usize, usize)> {
+    (1..).scan(seed.len() - 1, |acc, curr| {
+        let prev = *acc;
+        *acc = *acc + curr;
+        Some((prev, *acc))
+    }).take_while(|&(prev, _)| prev <= end)
+        .map(|(_, curr)| curr)
+        .enumerate()
+        .collect_vec()
 }
 
 fn parse_params(lines: &[String]) -> (String, usize, usize) {
