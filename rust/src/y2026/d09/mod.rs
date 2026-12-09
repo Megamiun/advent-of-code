@@ -9,7 +9,7 @@ mod tests {
     #[rstest]
     #[case::sample("sample", 50104)]
     #[case::sample("sample-2", 1853455)]
-    #[case::input("input", usize::MAX)]
+    #[case::input("input", 7925609561)]
     fn part_1(#[case] file: &str, #[case] expected: usize) {
         let result = run_for_file(2026, 9, "Part 1", file, get_most_common_ids_multiplied);
         assert_aoc!(result, expected)

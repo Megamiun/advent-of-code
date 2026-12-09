@@ -2,6 +2,7 @@ use crate::util::coordinates::{Diff, Index2D};
 use crate::util::direction::Direction;
 use itertools::Itertools;
 use std::collections::HashMap;
+use std::fmt::Display;
 use std::hash::BuildHasher;
 use std::ops::{Index, IndexMut};
 
@@ -121,6 +122,17 @@ impl<T> Bounded<T> {
         Bounded::from(new_map)
     }
 
+    pub fn map_position<V, F>(&self, map_to: F) -> Bounded<V>
+    where F: Fn(&Index2D, &T) -> V {
+        Bounded {
+            content: self.content.iter().enumerate()
+                .map(|(pos, value)| map_to(&self.convert_to_index(pos), value))
+                .collect_vec(),
+            height: self.height,
+            width: self.width,
+        }
+    }
+
     pub fn map<V, F>(&self, map_to: F) -> Bounded<V>
     where F: Fn(&T) -> V {
         Bounded {
@@ -209,5 +221,16 @@ impl <T: PartialEq> Bounded<T> {
         self.content.iter().enumerate()
             .filter(|(_, curr)| **curr == *item)
             .map(|(index, _)| Index2D(index % self.width, index / self.width))
+    }
+}
+
+impl <T: Display> Bounded<T> {
+    pub fn print(&self) {
+        for y in 0..self.height {
+            for x in 0..self.width {
+                print!("{}", self.content[(y * self.width) + x]);
+            }
+            println!()
+        }
     }
 }
