@@ -9,11 +9,11 @@ pub fn get_num_squares(lines: &[String]) -> usize {
         (1..forest.width)
             .map(|n| n.to_i32().unwrap())
             .map(|box_size|
-                vec!(
+                [
                     (pos + Diff(0, box_size)).unwrap(),
                     (pos + Diff(box_size, 0)).unwrap(),
                     (pos + Diff(box_size, box_size)).unwrap(),
-                )
+                ]
             ).take_while(|corners| corners.iter().all(|pos| forest.is_within(pos)))
             .collect_vec()
     )
@@ -26,22 +26,22 @@ pub fn get_num_rotatable_squares(lines: &[String]) -> usize {
             .map(|n| n.to_i32().unwrap())
             .flat_map(|box_size|
                 (0..box_size).map(move |angle|
-                    vec!(
+                    [
                         pos + Diff(angle, box_size - angle),
                         pos + Diff(box_size - angle, -angle),
                         pos + Diff(box_size, box_size - (2 * angle)),
-                    )
+                    ]
                 )
             )
             .filter(|corners|
                 corners.iter().all(|pos| pos.is_some_and(|pos| forest.is_within(&pos)))
             ).map(|corners|
-                corners.iter().map(|pos| pos.unwrap()).collect_vec()
+                corners.map(|pos| pos.unwrap())
             ).collect_vec()
     )
 }
 
-fn get_squares(lines: &[String], get_candidates: fn(&Bounded<char>, Index2D) -> Vec<Vec<Index2D>>) -> usize {
+fn get_squares(lines: &[String], get_candidates: fn(&Bounded<char>, Index2D) -> Vec<[Index2D; 3]>) -> usize {
     let forest = Bounded::from(lines);
 
     forest
