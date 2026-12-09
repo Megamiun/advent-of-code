@@ -15,11 +15,11 @@ mod tests {
         assert_aoc!(result, expected)
     }
 
-    // #[rstest]
-    // #[case::sample("sample-2", 2663193)]
-    // #[case::input("input", usize::MAX)]
-    // fn part_2(#[case] file: &str, #[case] expected: usize) {
-    //     let result = run_for_file(2026, 9, "Part 2", file, get_complete_cost);
-    //     assert_aoc!(result, expected)
-    // }
+    #[rstest]
+    #[case::sample("sample-2", 2663193)]
+    #[case::input("input", usize::MAX)]
+    fn part_2(#[case] file: &str, #[case] expected: usize) {
+        let result = run_for_file(2026, 9, "Part 2", file, get_complete_cost);
+        assert_aoc!(result, expected)
+    }
 }
