@@ -1,3 +1,4 @@
+use std::str::Chars;
 use itertools::Itertools;
 
 #[allow(dead_code)]
@@ -33,28 +34,26 @@ fn discover_password(fragment: &Vec<char>, remaining: usize, length: usize, step
     discover_password(&next, remaining - 1, length, step + 1)
 }
 
-fn discover_password_math(seed: &String, ends: &Vec<(usize, usize)>, position: usize) -> char {
+fn discover_password_math(seed: &String, ends: &Vec<usize>, position: usize) -> char {
     if position < seed.len() {
         return seed.chars().nth(position).unwrap();
     }
 
-    let (group, last) = ends.iter()
-        .filter(|(_, end)| *end >= position)
-        .nth(0)
-        .unwrap();
+    let group = ends.partition_point(|&end| end < position);
+    let last = ends[group];
 
     discover_password_math(seed, ends, group + last - position)
 }
 
-fn get_range_ends(seed: &String, end: usize) -> Vec<(usize, usize)> {
+fn get_range_ends(seed: &String, end: usize) -> Vec<usize> {
     (1..).scan(seed.len() - 1, |acc, curr| {
-        let prev = *acc;
+        if *acc > end {
+            return None
+        }
+
         *acc = *acc + curr;
-        Some((prev, *acc))
-    }).take_while(|&(prev, _)| prev <= end)
-        .map(|(_, curr)| curr)
-        .enumerate()
-        .collect_vec()
+        Some(*acc)
+    }).collect_vec()
 }
 
 fn parse_params(lines: &[String]) -> (String, usize, usize) {
