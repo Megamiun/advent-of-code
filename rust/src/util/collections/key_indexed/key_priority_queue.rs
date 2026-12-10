@@ -5,7 +5,7 @@ use std::fmt::Debug;
 pub struct KeyPriorityQueue<V>
 where
     V: Keyable + Copy,
-    V::Key: Ord + Copy + Debug,
+    V::Key: Ord + Debug,
 {
     delegate: Vec<(V::Key, Vec<V>)>,
 }

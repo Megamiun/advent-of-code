@@ -24,8 +24,8 @@ Possibly out of date at the moment you look at it, but at the best effort basis:
 - ★★ d06 - [Rust](rust/src/y2026/d06)
 - ★☆ d07 - [Rust](rust/src/y2026/d07)
 - ★★ d08 - [Rust](rust/src/y2026/d08)
-- ☆☆ d09 - [Rust](rust/src/y2026/d09)
-- ☆☆ d10 - [Rust](rust/src/y2026/d10)
+- ★★ d09 - [Rust](rust/src/y2026/d09)
+- ★★ d10 - [Rust](rust/src/y2026/d10)
 - ☆☆ d11 - [Rust](rust/src/y2026/d11)
 - ☆☆ d12 - [Rust](rust/src/y2026/d12)
 

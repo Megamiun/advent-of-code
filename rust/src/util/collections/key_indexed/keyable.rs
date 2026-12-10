@@ -11,4 +11,3 @@ impl<K: Ord + Copy, T> Keyable for (K, T) {
         self.0
     }
 }
-

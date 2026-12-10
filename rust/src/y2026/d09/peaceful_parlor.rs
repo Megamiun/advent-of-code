@@ -1,10 +1,10 @@
-use std::collections::{HashSet, VecDeque};
-use itertools::Itertools;
-use rustc_hash::FxHashSet;
 use crate::util::bounded::Bounded;
 use crate::util::coordinates::Index2D;
 use crate::util::direction::Direction;
 use crate::util::direction::Direction::{Down, Left, Right, Up};
+use itertools::Itertools;
+use rustc_hash::FxHashSet;
+use std::collections::VecDeque;
 
 #[allow(dead_code)]
 pub fn get_trivial_cost(lines: &[String]) -> usize {
