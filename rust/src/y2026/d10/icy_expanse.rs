@@ -45,7 +45,6 @@ impl Bounded<char> {
     }
 }
 
-
 fn parse(lines: &[&[String]]) -> Vec<Bounded<char>> {
     lines.iter().map(|lines| Bounded::from(*lines)).collect_vec()
 }
