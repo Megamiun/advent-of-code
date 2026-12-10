@@ -25,7 +25,7 @@ enum Button {
 }
 
 impl Button {
-    fn apply(self: &Button, current: usize) -> usize {
+    fn apply(&self, current: usize) -> usize {
         match self {
             Append(num) => current * 10 + num,
             Mult(num) => current * num,

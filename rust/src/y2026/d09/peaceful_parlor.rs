@@ -76,7 +76,7 @@ impl Bounded<char> {
         }
     }
 
-    fn get_dirs(self: &Bounded<char>, pos: Index2D) -> Vec<Direction> {
+    fn get_dirs(&self, pos: Index2D) -> Vec<Direction> {
         match self[&pos] {
             '|' => vec![Up, Down],
             '-' => vec![Left, Right],
@@ -88,7 +88,7 @@ impl Bounded<char> {
         }
     }
 
-    fn get_ends(self: &Bounded<char>, pos: Index2D, visited: &mut FxHashSet<Index2D>) -> Vec<Index2D> {
+    fn get_ends(&self, pos: Index2D, visited: &mut FxHashSet<Index2D>) -> Vec<Index2D> {
         let mut ends = vec![];
         let mut to_visit = VecDeque::from_iter([pos]);
 

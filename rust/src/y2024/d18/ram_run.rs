@@ -39,7 +39,7 @@ pub fn find_min_blocker(lines: &[String], dimensions: usize) -> String {
 
 impl Bounded<bool> {
     fn get_min_path_for_exit(&self) -> Option<Vec<Index2D>> {
-        let mut visited: FxHashMap<Index2D, Option<Index2D>> = FxHashMap::with_capacity_and_hasher(self.width * self.height, Default::default());
+        let mut visited = FxHashMap::with_capacity_and_hasher(self.width * self.height, Default::default());
         let mut to_visit = KeyPriorityQueue::<(usize, (Index2D, Option<Index2D>))>::new();
         to_visit.push(&(0, (Index2D(0, 0), None)));
 

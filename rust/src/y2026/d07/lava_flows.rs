@@ -18,7 +18,7 @@ enum Rule {
 }
 
 impl Rule {
-    fn get_point(self: &Rule) -> &String {
+    fn get_point(&self) -> &String {
         match self {
             At { point, .. } => point,
             Delta { point, .. } => point,
