@@ -143,7 +143,7 @@ fn solve_matrix(matrix: &mut Vec<Vec<f64>>, name_indices: &FxHashMap<&String, us
             }
         }
 
-        pivots.insert(name.clone(), pivot_row);
+        pivots.insert(*name, pivot_row);
         pivot_row += 1;
     };
 

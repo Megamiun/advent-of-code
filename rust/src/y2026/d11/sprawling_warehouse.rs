@@ -1,7 +1,6 @@
 use std::ops::Range;
 use std::str::Split;
 use itertools::Itertools;
-use num_traits::Saturating;
 use Condition::{Gt, Lt, True};
 use crate::y2026::d11::sprawling_warehouse::Instruction::{Add, Sub};
 use crate::y2026::d11::sprawling_warehouse::Value::{Acc, Num};
@@ -114,12 +113,12 @@ impl Instruction {
     fn revert(&self, res: i64) -> i64 {
         match self {
             Add(lhs, rhs, ..) => match (lhs, rhs) {
-                (Acc, Num(value)) | (Num(value), Acc) => res.saturating_sub(*value),
+                (Acc, Num(value)) | (Num(value), Acc) => res - *value,
                 _ => panic!("Acc should always be present once")
             },
             Sub(lhs, rhs, ..) => match (lhs, rhs) {
-                (_, Num(value)) => res.saturating_add(*value),
-                (Num(value), _) => (-res).saturating_add(*value),
+                (_, Num(value)) => res + *value,
+                (Num(value), _) => -res + *value,
                 _ => panic!("Acc should always be present once")
             },
         }
@@ -142,16 +141,8 @@ pub fn get_possible_ids(lines: &[String]) -> usize {
                 .sorted_by_key(|r| r.start)
                 .collect_vec();
 
-            ranges.iter().fold(vec![ranges[0].clone()], |acc, next| {
-                let base = acc.iter().dropping_back(1);
-                let last = acc.last().unwrap();
-                if next.start <= last.end {
-                    base.chain([&(last.start..next.end)]).cloned().collect_vec()
-                } else {
-                    base.chain([&last, next]).cloned().collect_vec()
-                }
-            })
-        }).iter().flat_map(|range| range.clone()).count()
+            merge(ranges)
+        }).iter().fold(0, |acc, range| acc + (range.end - range.start) as usize)
 }
 
 fn parse_instructions(lines: &[String]) -> Vec<Instruction> {
@@ -191,4 +182,17 @@ fn parse_value(value: &str) -> Value {
         "acc" => Acc,
         _ => Num(value.parse().unwrap()),
     }
+}
+
+fn merge<T: Ord + Copy>(ranges: Vec<Range<T>>) -> Vec<Range<T>> {
+    let mut merged = Vec::<Range<T>>::with_capacity(ranges.len());
+    for r in ranges {
+        match merged.last_mut() {
+            Some(last) if r.start <= last.end =>
+                last.end = last.end.max(r.end),
+            _ => merged.push(r),
+        }
+    };
+
+    merged
 }
