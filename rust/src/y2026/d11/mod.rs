@@ -2,7 +2,7 @@ mod sprawling_warehouse;
 
 #[cfg(test)]
 mod tests {
-    use crate::y2026::d11::sprawling_warehouse::{calculate};
+    use crate::y2026::d11::sprawling_warehouse::{calculate, get_possible_ids};
     use crate::{assert_aoc, run_for_file};
     use rstest::rstest;
 
@@ -14,11 +14,11 @@ mod tests {
         assert_aoc!(result, expected)
     }
 
-    // #[rstest]
-    // #[case::sample("sample", 35332647)]
-    // #[case::input("input", 41211994)]
-    // fn part_2(#[case] file: &str, #[case] expected: usize) {
-    //     let result = run_for_file(2026, 11, "Part 2", file, get_sum_of_possible_outputs_unlimited);
-    //     assert_aoc!(result, expected)
-    // }
+    #[rstest]
+    #[case::sample("sample", 40)]
+    #[case::input("input", 126348086870458)]
+    fn part_2(#[case] file: &str, #[case] expected: usize) {
+        let result = run_for_file(2026, 11, "Part 2", file, get_possible_ids);
+        assert_aoc!(result, expected)
+    }
 }
