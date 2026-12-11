@@ -1,10 +1,9 @@
 use crate::util::bounded::Bounded;
-use crate::util::collections::key_indexed::key_priority_queue::KeyPriorityQueue;
 use crate::util::coordinates::Index2D;
+use crate::util::direction::Direction;
 use itertools::Itertools;
 use rustc_hash::FxHashSet;
-use crate::util::collections::key_indexed::key_clone_priority_queue::KeyClonePriorityQueue;
-use crate::util::direction::Direction;
+use std::collections::VecDeque;
 
 #[allow(dead_code)]
 pub fn get_minimum_moves(lines: &[&[String]]) -> usize {
@@ -34,17 +33,15 @@ fn get_minimum_steps_all(map: &Bounded<char>) -> usize {
 impl Bounded<char> {
     fn get_min_path_for_exit(&self, robot: Index2D) -> usize {
         let mut visited = FxHashSet::default();
-        let mut to_visit = KeyPriorityQueue::new();
+        let mut to_visit = VecDeque::new();
 
-        to_visit.push(&(robot, 0));
+        to_visit.push_back((robot, 0));
 
         while !to_visit.is_empty() {
-            let (curr, distance) = to_visit.pop().unwrap();
-            if visited.contains(&curr) {
+            let (curr, distance) = to_visit.pop_front().unwrap();
+            if !visited.insert(curr) {
                 continue;
             }
-
-            visited.insert(curr);
 
             for (adj, content) in self.find_adjacent_with_content(&curr) {
                 if *content == 'S' {
@@ -52,7 +49,7 @@ impl Bounded<char> {
                 }
 
                 if *content == '.' || *content == '@' {
-                    to_visit.push(&(adj, distance + 1));
+                    to_visit.push_back((adj, distance + 1));
                 }
             }
         }
@@ -62,40 +59,42 @@ impl Bounded<char> {
 
     fn get_min_path_for_all_exits(&self, robots: &[Index2D]) -> usize {
         let mut visited = FxHashSet::default();
-        let mut to_visit = KeyClonePriorityQueue::new();
+        let mut to_visit = VecDeque::new();
 
-        to_visit.push(&(0, robots.to_vec()));
+        to_visit.push_back((0, robots.to_vec()));
 
         while !to_visit.is_empty() {
-            let (distance, robot_positions) = to_visit.pop().unwrap().clone();
-            let positions = &robot_positions.clone();
-            if visited.contains(&robot_positions) {
+            let (distance, robot_positions) = to_visit.pop_front().unwrap();
+            if !visited.insert(self.get_key(&robot_positions)) {
                 continue;
             }
 
-            visited.insert(robot_positions);
+            let new_distance = distance + 1;
+            for dir in Direction::DIR_VALUES {
+                let next_positions =
+                    robot_positions.iter()
+                        .map(|position| (position, position + dir))
+                        .map(|(old, new)| new.filter(|pos| self[pos] != '#').unwrap_or(*old))
+                        .collect_vec();
 
-            let next = Direction::DIR_VALUES.iter().map(|dir|
-                positions.clone().iter()
-                    .map(|position| (position, position + dir))
-                    .map(|(old, new)| new.filter(|pos| self[pos] != '#').unwrap_or(*old))
-                    .collect_vec()
-            ).collect_vec();
-
-            for next_positions in next {
-                if next_positions.iter().zip(positions.iter()).all(|(lhs, rhs)| *lhs == *rhs) {
+                if next_positions.iter().zip(robot_positions.iter()).all(|(lhs, rhs)| *lhs == *rhs) {
                     continue
                 }
 
                 if next_positions.iter().all(|pos| self[pos] == 'S') {
-                    return distance + 1
+                    return new_distance
                 }
 
-                to_visit.push(&(distance + 1, next_positions.clone()));
+                to_visit.push_back((new_distance, next_positions));
             }
         }
 
         panic!("Shelter not found")
+    }
+
+    fn get_key(&self, positions: &[Index2D]) -> u32 {
+        let cells = self.height * self.width;
+        positions.iter().fold(0, |key, pos| key * cells + self.width * pos.0 + pos.1) as u32
     }
 }
 
