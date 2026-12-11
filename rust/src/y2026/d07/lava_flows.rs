@@ -1,10 +1,12 @@
+use std::collections::HashMap;
 use crate::util::coordinates::{Diff, Index2D};
 use crate::util::parse_num::{parse_i32, parse_usize};
 use crate::y2026::d07::lava_flows::Rule::{At, Delta, Halfway};
 use itertools::Itertools;
 use regex::Regex;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxBuildHasher, FxHashMap};
 use std::sync::LazyLock;
+use num_traits::{FromPrimitive, ToPrimitive};
 
 static AT_FINDER: LazyLock<Regex> = LazyLock::new(|| Regex::new("(\\w+) is at (\\d+),(\\d+)").unwrap());
 static DIFF_FINDER: LazyLock<Regex> = LazyLock::new(|| Regex::new("(\\w+) is ([+-]\\d+),([+-]\\d+) from (\\w+)").unwrap());
@@ -35,11 +37,7 @@ pub fn get_position_of(lines: &[String], goal: String) -> String {
 
 #[allow(dead_code)]
 pub fn get_position_of_complex(lines: &[String], goal: String) -> String {
-    let content = &mut FxHashMap::default();
-
-    calculate_positions(&parse(lines), content);
-
-    let Index2D(x, y) = content[&goal];
+    let Index2D(x, y) = get_position_matrix(&parse(lines), &goal);
     format!("{},{}", x, y)
 }
 
@@ -59,161 +57,101 @@ fn get_position(rules: &Vec<Rule>, goal: &str) -> Index2D {
         }).nth(0).unwrap()
 }
 
-fn calculate_positions(rules: &Vec<Rule>, positions: &mut FxHashMap<String, Index2D>) {
-    // println!("{:?}", positions.iter().map(|k| k.0));
-    // println!("{:?}", rules);
-    let at_rules = rules.iter()
-        .filter(|rule| matches!(rule, At { .. }))
-        .cloned()
-        .collect_vec();
+const EPSILON: f64 = 1E-9;
 
-    if !at_rules.is_empty() {
-        println!("{:?}", at_rules);
-        for rule in &at_rules[..] {
-            if let At { point, position } = rule {
-                positions.insert(point.clone(), *position);
+fn get_position_matrix(rules: &Vec<Rule>, goal: &String) -> Index2D {
+    let names = rules.iter().flat_map(|rule| match rule {
+        At { point, .. } => vec![point],
+        Delta { from, point, .. } => vec![from, point],
+        Halfway { from, point, to } => vec!{from, to, point}
+    }).unique().enumerate().map(|(idx, name)| (name, idx));
+
+    let name_indices = &FxHashMap::from_iter(names);
+
+    let matrix_x = &mut create_matrix(rules, name_indices, |d| d.0);
+    let x_values = solve_matrix(matrix_x, name_indices);
+
+    let matrix_y = &mut create_matrix(rules, name_indices, |d| d.1);
+    let y_values = solve_matrix(matrix_y, name_indices);
+
+    Index2D(
+        usize::from_f64(x_values[goal]).unwrap(),
+        usize::from_f64(y_values[goal]).unwrap()
+    )
+}
+
+fn create_matrix(rules: &Vec<Rule>, name_indices: &HashMap<&String, usize, FxBuildHasher>, get_axis: fn(&Diff) -> i32) -> Vec<Vec<f64>> {
+    rules.iter().map(|rule| {
+        let mut row = vec![0f64; name_indices.len() + 1];
+        match rule {
+            At { point, position } => {
+                row[name_indices[point]] = 1.0;
+                row[name_indices.len()] = get_axis(&position.as_diff()).to_f64().unwrap();
+            },
+            Delta { from, point, diff } => {
+                row[name_indices[point]] = 1.0;
+                row[name_indices[from]] = -1.0;
+                row[name_indices.len()] = get_axis(diff).to_f64().unwrap();
+            },
+            Halfway { from, point, to } => {
+                row[name_indices[point]] = 2.0;
+                row[name_indices[from]] = -1.0;
+                row[name_indices[to]] = -1.0;
+            }
+        }
+        row
+    }).collect_vec()
+}
+
+fn solve_matrix(matrix: &mut Vec<Vec<f64>>, name_indices: &FxHashMap<&String, usize>) -> HashMap<String, f64, FxBuildHasher> {
+    let mut pivots = FxHashMap::default();
+    let mut pivot_row = 0;
+    for (name, &col_idx) in name_indices.iter().sorted_by_key(|(_, idx)| *idx) {
+        if pivot_row == matrix.len() {
+            break
+        }
+
+        let row_idx = pivot_row + matrix[pivot_row..].iter()
+            .position_max_by(|lhs, rhs| lhs[col_idx].abs().total_cmp(&rhs[col_idx].abs()))
+            .unwrap();
+
+        if matrix[row_idx][col_idx].abs() < EPSILON {
+            continue;
+        }
+
+        if row_idx != pivot_row {
+            matrix.swap(row_idx, pivot_row);
+        }
+
+        let (above, rest) = matrix.split_at_mut(pivot_row);
+        let (pivot, below) = rest.split_first_mut().unwrap();
+
+        let rate = pivot[col_idx];
+
+        for value in pivot.iter_mut() {
+            *value = *value / rate
+        };
+
+        for row_to_reduct in above.iter_mut().chain(below) {
+            let sub = row_to_reduct[col_idx];
+            if sub.abs() < EPSILON {
+                continue
+            }
+
+            for (col_num, value) in row_to_reduct.iter_mut().enumerate() {
+                *value = *value - (sub * pivot[col_num])
             }
         }
 
-        calculate_positions(&rules.iter().filter(|&rule| !at_rules.contains(rule)).cloned().collect_vec(), positions);
-        return
-    }
+        pivots.insert(name.clone(), pivot_row);
+        pivot_row += 1;
+    };
 
-    let halfway_point_rules = rules.iter()
-        .filter(|rule| matches!(rule, Halfway { from, to, .. } if positions.contains_key(from) && positions.contains_key(to)))
-        .cloned()
-        .collect_vec();
-
-    if !halfway_point_rules.is_empty() {
-        println!("{:?}", halfway_point_rules);
-        for rule in &halfway_point_rules[..] {
-            if let Halfway { from, to, point } = rule {
-                positions.insert(point.clone(), (positions[from] + positions[to]) / 2);
-            }
-        }
-
-        calculate_positions(&rules.iter().filter(|rule| !halfway_point_rules.contains(rule)).cloned().collect_vec(), positions);
-        return
-    }
-
-    let halfway_from_rules = rules.iter()
-        .filter(|rule| matches!(rule, Halfway { to, point, .. } if positions.contains_key(point) && positions.contains_key(to)))
-        .cloned()
-        .collect_vec();
-
-    if !halfway_from_rules.is_empty() {
-        println!("{:?}", halfway_from_rules);
-        for rule in &halfway_from_rules[..] {
-            if let Halfway { from, to, point } = rule {
-                let base = positions[point];
-                let diff = base - positions[to];
-                positions.insert(from.clone(), (base + diff).unwrap());
-            }
-        }
-
-        calculate_positions(&rules.iter().filter(|rule| !halfway_from_rules.contains(rule)).cloned().collect_vec(), positions);
-        return
-    }
-
-    let halfway_to_rules = rules.iter()
-        .filter(|rule| matches!(rule, Halfway { from, point, .. } if positions.contains_key(point) && positions.contains_key(from)))
-        .cloned()
-        .collect_vec();
-
-    if !halfway_to_rules.is_empty() {
-        println!("{:?}", halfway_to_rules);
-        for rule in &halfway_to_rules[..] {
-            if let Halfway { from, to, point } = rule {
-                let base = positions[point];
-                let diff = base - positions[from];
-                positions.insert(to.clone(), (base + diff).unwrap());
-            }
-        }
-
-        calculate_positions(&rules.iter().filter(|rule| !halfway_to_rules.contains(rule)).cloned().collect_vec(), positions);
-        return
-    }
-
-    let delta_point_rules = rules.iter()
-        .filter(|rule| matches!(rule, Delta { from, .. } if positions.contains_key(from)))
-        .cloned()
-        .collect_vec();
-
-    if !delta_point_rules.is_empty() {
-        println!("{:?}", delta_point_rules);
-        for rule in &delta_point_rules[..] {
-            if let Delta { from, diff, point } = rule {
-                positions.insert(point.clone(), (positions[from] + diff).unwrap());
-            }
-        }
-
-        calculate_positions(&rules.iter().filter(|rule| !delta_point_rules.contains(rule)).cloned().collect_vec(), positions);
-        return
-    }
-
-    let delta_from_rules = rules.iter()
-        .filter(|rule| matches!(rule, Delta { point, .. } if positions.contains_key(point)))
-        .cloned()
-        .collect_vec();
-
-    if !delta_from_rules.is_empty() {
-        println!("{:?}", delta_from_rules);
-        for rule in &delta_from_rules[..] {
-            if let Delta { from, diff, point } = rule {
-                positions.insert(from.clone(), (positions[point] - diff).unwrap());
-            }
-        }
-
-        calculate_positions(&rules.iter().filter(|rule| !delta_from_rules.contains(rule)).cloned().collect_vec(), positions);
-        return
-    }
-
-    let halfway_rules = rules.iter()
-        .filter(|rule| matches!(rule, Halfway { .. } ))
-        .collect_vec();
-
-    let paths = halfway_rules.iter().enumerate()
-        .flat_map(|(idx, rule_lhs)|
-            halfway_rules.iter().dropping(idx).map(|rule_rhs| (*rule_lhs, *rule_rhs))
-        ).filter_map(|(rule_lhs, rule_rhs)| {
-            if let Halfway { from: from_lhs, to: to_lhs, point: point_lhs } = rule_lhs {
-                if let Halfway { from: from_rhs, to: to_rhs, point: point_rhs } = rule_rhs {
-                    if to_lhs == point_rhs {
-                        if point_lhs == to_rhs {
-                            return Some(([from_lhs, point_lhs, point_rhs, from_rhs] , [rule_lhs, rule_rhs]))
-                        } else if point_lhs == from_rhs {
-                            return Some(([from_lhs, point_lhs, point_rhs, to_rhs] , [rule_lhs, rule_rhs]))
-                        }
-                    } else if from_lhs == point_rhs {
-                        if point_lhs == to_rhs {
-                            return Some(([to_lhs, point_lhs, point_rhs, from_rhs] , [rule_lhs, rule_rhs]))
-                        } else if point_lhs == from_rhs {
-                            return Some(([to_lhs, point_lhs, point_rhs, to_rhs] , [rule_lhs, rule_rhs]))
-                        }
-                    }
-                }
-            };
-            None
-        }).filter(|(path, _)| positions.contains_key(path[0]) && positions.contains_key(path[3]))
-        .collect_vec();
-
-    if !paths.is_empty() {
-        println!("{:?}", paths);
-        for (path, _) in &paths[..] {
-            let base = positions[path[0]];
-            let diff: Diff = (positions[path[3]] - base) / 3;
-            let diff2: Diff = diff * 2;
-            positions.insert(path[1].clone(), (base + diff).unwrap());
-            positions.insert(path[2].clone(), (base + diff2).unwrap());
-        }
-
-        let used_rules = paths.iter().flat_map(|a| a.1.clone()).collect_vec();
-        calculate_positions(&rules.iter().filter(|rule| !used_rules.contains(rule)).cloned().collect_vec(), positions);
-        return
-    }
-
-    println!("{:?}", positions);
-    println!("{:?}", rules);
+    FxHashMap::from_iter(
+        pivots.iter().map(|(name, pos)|
+            ((*name).clone(), matrix[*pos][name_indices.len()])
+        )
+    )
 }
 
 fn parse(lines: &[String]) -> Vec<Rule> {
