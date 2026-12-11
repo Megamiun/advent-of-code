@@ -135,12 +135,3 @@ Possibly out of date at the moment you look at it, but at the best effort basis:
 ### 2017
 ### 2016
 ### 2015
-
-# TODO
-
-[ ] Beautify Rust 2024 d14 onwards\
-[ ] Beautify Kotlin 2023\
-[ ] Port 2023 to Rust\
-[ ] Start 2015~2022\
-[ ] Add tests for AOC scenarios (Sample + Input)\
-[ ] Add profiling results\
