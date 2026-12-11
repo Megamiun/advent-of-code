@@ -1,4 +1,5 @@
 use crate::util::bounded::Bounded;
+use crate::util::collections::key_indexed::key_clone_priority_queue::KeyClonePriorityQueue;
 use crate::util::coordinates::Index2D;
 use crate::util::direction::Direction;
 use itertools::Itertools;
@@ -59,12 +60,15 @@ impl Bounded<char> {
 
     fn get_min_path_for_all_exits(&self, robots: &[Index2D]) -> usize {
         let mut visited = FxHashSet::default();
-        let mut to_visit = VecDeque::new();
+        let mut to_visit = KeyClonePriorityQueue::new();
 
-        to_visit.push_back((0, robots.to_vec()));
+        to_visit.push(&(0, (0, robots.to_vec())));
+
+        let distance_map = self.precalculate_distances();
 
         while !to_visit.is_empty() {
-            let (distance, robot_positions) = to_visit.pop_front().unwrap();
+            let (_, (distance, robot_positions)) = to_visit.pop().unwrap();
+
             if !visited.insert(self.get_key(&robot_positions)) {
                 continue;
             }
@@ -77,19 +81,40 @@ impl Bounded<char> {
                         .map(|(old, new)| new.filter(|pos| self[pos] != '#').unwrap_or(*old))
                         .collect_vec();
 
-                if next_positions.iter().zip(robot_positions.iter()).all(|(lhs, rhs)| *lhs == *rhs) {
-                    continue
-                }
-
                 if next_positions.iter().all(|pos| self[pos] == 'S') {
                     return new_distance
                 }
 
-                to_visit.push_back((new_distance, next_positions));
+                let remaining = next_positions.iter()
+                    .flat_map(|pos| distance_map[pos])
+                    .max().unwrap();
+
+                to_visit.push(&(new_distance + remaining, (new_distance, next_positions)));
             }
         }
 
         panic!("Shelter not found")
+    }
+
+    fn precalculate_distances(&self) -> Bounded<Option<usize>> {
+        let mut to_visit = VecDeque::new();
+        let mut distance_map = self.map(|_| None);
+
+        self.find_all_iter(&'S')
+            .for_each(|coord| to_visit.push_back((coord, 0)));
+
+        while !to_visit.is_empty() {
+            let (curr, distance) = to_visit.pop_front().unwrap();
+            distance_map[&curr] = Some(distance);
+
+            for adj in self.find_adjacent_iter(&curr) {
+                if distance_map[&adj].is_none() && self[&adj] != '#' {
+                    to_visit.push_back((adj, distance + 1));
+                }
+            }
+        }
+
+        distance_map
     }
 
     fn get_key(&self, positions: &[Index2D]) -> u32 {
