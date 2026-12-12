@@ -20,7 +20,7 @@ mod tests {
     #[case::sample("sample", "edebcaac")]
     #[case::input("input", "cqrkdgbvdgbvcqqb")]
     fn part_2(#[case] file: &str, #[case] expected: String) {
-        let result = run_for_file(2026, 8, "Part 1", file, |lines|
+        let result = run_for_file(2026, 8, "Part 2", file, |lines|
             get_password_math(lines, 100000000000000));
 
         assert_aoc!(result, expected)

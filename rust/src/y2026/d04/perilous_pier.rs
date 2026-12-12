@@ -2,7 +2,7 @@ use itertools::Itertools;
 
 #[allow(dead_code)]
 pub fn get_sum_of_costs(lines: &[String]) -> usize {
-    get_min_cost_fast(lines)
+    get_min_cost(lines)
 }
 
 #[allow(dead_code)]

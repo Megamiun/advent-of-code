@@ -35,7 +35,7 @@ fn discover_password(fragment: &Vec<char>, remaining: usize, length: usize, step
 
 fn discover_password_math(seed: &String, ends: &Vec<usize>, position: usize) -> char {
     if position < seed.len() {
-        return seed.chars().nth(position).unwrap();
+        return seed.as_bytes()[position] as char;
     }
 
     let group = ends.partition_point(|&end| end < position);
