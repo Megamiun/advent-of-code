@@ -63,7 +63,7 @@ pub fn timed<T: Display>(name: &str, execute: impl Fn() -> T) -> T {
     let end = start.elapsed();
 
     println!("[{name}] Result: {result}");
-    println!("[{name}] Took {}ms\n", end.as_millis());
+    println!("[{name}] Took {}.{:03}ms\n", end.as_millis(), end.as_micros() % 1000);
 
     result
 }
